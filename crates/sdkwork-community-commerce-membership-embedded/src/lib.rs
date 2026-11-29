@@ -104,6 +104,15 @@ impl MembershipPackagePublisher for EmbeddedMembershipPackagePublisher {
                         code: registration.code,
                         package_group_id: registration.package_group_id,
                         plan_id: registration.plan_id,
+                        // `AdminMembershipPackageMutation` documents that a
+                        // caller omitting the cycle gets the duration-derived
+                        // default; this registration path predates the field,
+                        // so it takes exactly that default.
+                        billing_cycle:
+                            sdkwork_membership_repository_sqlx::default_billing_cycle_for_duration(
+                                registration.duration_days,
+                            )
+                            .to_owned(),
                         name: registration.name,
                         price_amount: registration.price_amount,
                         currency_code,
