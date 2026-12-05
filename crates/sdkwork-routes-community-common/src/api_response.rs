@@ -78,6 +78,11 @@ pub fn map_service_error(
             StatusCode::UNAUTHORIZED,
             SdkWorkResultCode::AuthenticationRequired,
         ),
+        // The caller authenticated successfully but is not allowed to perform
+        // the operation. Reporting this as 401/40101 ("Authentication
+        // required") mislabels a role/permission failure as a credential
+        // failure and sends clients into the wrong recovery path.
+        "forbidden" => (StatusCode::FORBIDDEN, SdkWorkResultCode::PermissionRequired),
         _ => (
             StatusCode::INTERNAL_SERVER_ERROR,
             SdkWorkResultCode::InternalError,

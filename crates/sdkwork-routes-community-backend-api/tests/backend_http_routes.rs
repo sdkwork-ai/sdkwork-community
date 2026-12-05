@@ -161,6 +161,71 @@ async fn backend_router_mounts_every_openapi_operation_path() {
     fixture.close().await;
 }
 
+async fn seeded_category_id(host: &CommunityServiceHost, slug: &str) -> String {
+    host.service()
+        .list_categories("100001")
+        .await
+        .expect("list categories")
+        .into_iter()
+        .find(|category| category.slug == slug)
+        .expect("seeded category")
+        .id
+}
+
+/// Regression: the Backend API (admin console) authorizes through the platform
+/// permission declared on the route, not through circle membership. The
+/// seeded official circles are owned by `sdkwork-official`, so a human
+/// administrator is never a member and used to receive
+/// `401 40101 "owner or admin role required"` on circle, member, group, and
+/// tier writes.
+#[tokio::test]
+async fn backend_circle_update_succeeds_for_operator_without_membership() {
+    let Some(fixture) = seeded_host().await else {
+        return;
+    };
+    let category_id = seeded_category_id(&fixture.host, "product").await;
+    let app = build_backend_router(fixture.host.clone())
+        .layer(Extension(test_iam_context("100001", "admin_1")));
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PATCH)
+                .uri(format!(
+                    "/backend/v3/api/community/circles/{category_id}"
+                ))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"title":"Updated by operator"}"#))
+                .unwrap(),
+        )
+        .await
+        .expect("circle update response");
+    assert_eq!(response.status(), StatusCode::OK);
+    let payload = response_json(response).await;
+    assert_eq!(payload["code"], 0);
+    assert_eq!(payload["data"]["item"]["title"], "Updated by operator");
+
+    // The same authority applies to member, group, and tier writes.
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!(
+                    "/backend/v3/api/community/tiers?categoryId={category_id}"
+                ))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"name":"Operator tier","price":10}"#))
+                .unwrap(),
+        )
+        .await
+        .expect("tier create response");
+    assert_eq!(response.status(), StatusCode::OK);
+    let payload = response_json(response).await;
+    assert_eq!(payload["data"]["item"]["name"], "Operator tier");
+    fixture.close().await;
+}
+
 fn assert_route_mounted(response: &axum::http::Response<Body>, method: &str, path: &str) {
     assert!(
         response
@@ -182,9 +247,18 @@ fn method_from_openapi(method_name: &str) -> Method {
 }
 
 fn concrete_uri(template_path: &str) -> String {
-    template_path
+    let uri = template_path
         .replace("{categoryId}", "category_product")
         .replace("{entryId}", "entry-1")
+        .replace("{memberId}", "member-1")
+        .replace("{groupId}", "group-1")
+        .replace("{tierId}", "tier-1");
+    // Category-scoped writes read `categoryId` from the query string.
+    if template_path.contains("/members") || template_path.contains("/groups") || template_path.contains("/tiers") {
+        format!("{uri}?categoryId=category_product")
+    } else {
+        uri
+    }
 }
 
 fn openapi_request(method: Method, template_path: &str, uri: &str) -> Request<Body> {
@@ -204,6 +278,21 @@ fn openapi_request(method: Method, template_path: &str, uri: &str) -> Request<Bo
 fn sample_body(method: &Method, template_path: &str) -> String {
     if template_path.ends_with("/categories") && *method == Method::POST {
         return r#"{"slug":"ops","title":"Ops","enabled":true}"#.to_owned();
+    }
+    if template_path.contains("/circles/{categoryId}") && *method == Method::PATCH {
+        return r#"{"title":"Updated circle","tags":[]}"#.to_owned();
+    }
+    if template_path.ends_with("/groups") && *method == Method::POST {
+        return r#"{"name":"Group","platform":"wechat"}"#.to_owned();
+    }
+    if template_path.contains("/groups/{groupId}") && *method == Method::PATCH {
+        return r#"{"name":"Group","platform":"wechat"}"#.to_owned();
+    }
+    if template_path.ends_with("/tiers") && *method == Method::POST {
+        return r#"{"name":"Tier","price":10}"#.to_owned();
+    }
+    if template_path.contains("/tiers/{tierId}") && *method == Method::PATCH {
+        return r#"{"name":"Tier","price":10}"#.to_owned();
     }
     if template_path.contains("/moderation") && *method == Method::POST {
         return r#"{"reviewState":"approved"}"#.to_owned();

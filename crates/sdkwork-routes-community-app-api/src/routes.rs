@@ -6,9 +6,9 @@ use axum::response::Response;
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use sdkwork_community_service::{
-    CommunityActivateMembershipCommand, CommunityCircleCommand, CommunityCommentCommand,
-    CommunityEntryCommand, CommunityGroupCommand, CommunityMemberPatchCommand,
-    CommunityReactionCommand, CommunityService, CommunityTierCommand,
+    CircleManagementAuthority, CommunityActivateMembershipCommand, CommunityCircleCommand,
+    CommunityCommentCommand, CommunityEntryCommand, CommunityGroupCommand,
+    CommunityMemberPatchCommand, CommunityReactionCommand, CommunityService, CommunityTierCommand,
 };
 use sdkwork_community_storage_sqlx::CommunityFeedQuery;
 use sdkwork_iam_context_service::IamAppContext;
@@ -529,7 +529,13 @@ async fn update_circle(
     };
     match state
         .service
-        .update_circle(&subject.tenant_id, &subject.user_id, &category_id, body)
+        .update_circle(
+            &subject.tenant_id,
+            &subject.user_id,
+            CircleManagementAuthority::Member,
+            &category_id,
+            body,
+        )
         .await
     {
         Ok(item) => success_item(
@@ -714,6 +720,7 @@ async fn update_member(
         .update_member(
             &subject.tenant_id,
             &subject.user_id,
+            CircleManagementAuthority::Member,
             &category_id,
             &member_id,
             body,
@@ -745,6 +752,7 @@ async fn remove_member(
         .remove_member(
             &subject.tenant_id,
             &subject.user_id,
+            CircleManagementAuthority::Member,
             &category_id,
             &member_id,
         )
@@ -836,6 +844,7 @@ async fn update_group(
         .update_group(
             &subject.tenant_id,
             &subject.user_id,
+            CircleManagementAuthority::Member,
             &category_id,
             &group_id,
             body,
@@ -867,6 +876,7 @@ async fn delete_group(
         .delete_group(
             &subject.tenant_id,
             &subject.user_id,
+            CircleManagementAuthority::Member,
             &category_id,
             &group_id,
         )
@@ -895,7 +905,7 @@ async fn list_tiers(
     };
     // Owners see the full list including unpublished tiers; the purchase
     // surface only receives enabled tiers.
-    let include_disabled = query.get("includeDisabled").is_some();
+    let include_disabled = query.contains_key("includeDisabled");
     match state
         .service
         .list_tiers(&subject.tenant_id, &category_id, !include_disabled)
@@ -933,7 +943,13 @@ async fn create_tier(
     };
     match state
         .service
-        .create_tier(&subject.tenant_id, &subject.user_id, &category_id, body)
+        .create_tier(
+            &subject.tenant_id,
+            &subject.user_id,
+            CircleManagementAuthority::Member,
+            &category_id,
+            body,
+        )
         .await
     {
         Ok(item) => success_item(context.as_ref().map(|Extension(ctx)| ctx), map_tier(item)),
@@ -962,6 +978,7 @@ async fn update_tier(
         .update_tier(
             &subject.tenant_id,
             &subject.user_id,
+            CircleManagementAuthority::Member,
             &category_id,
             &tier_id,
             body,
@@ -990,7 +1007,13 @@ async fn delete_tier(
     };
     match state
         .service
-        .delete_tier(&subject.tenant_id, &subject.user_id, &category_id, &tier_id)
+        .delete_tier(
+            &subject.tenant_id,
+            &subject.user_id,
+            CircleManagementAuthority::Member,
+            &category_id,
+            &tier_id,
+        )
         .await
     {
         Ok(item) => success_command(context.as_ref().map(|Extension(ctx)| ctx), item),
@@ -1015,7 +1038,13 @@ async fn publish_tier(
     };
     match state
         .service
-        .publish_tier(&subject.tenant_id, &subject.user_id, &category_id, &tier_id)
+        .publish_tier(
+            &subject.tenant_id,
+            &subject.user_id,
+            CircleManagementAuthority::Member,
+            &category_id,
+            &tier_id,
+        )
         .await
     {
         Ok(item) => success_item(context.as_ref().map(|Extension(ctx)| ctx), map_tier(item)),
@@ -1040,7 +1069,13 @@ async fn unpublish_tier(
     };
     match state
         .service
-        .unpublish_tier(&subject.tenant_id, &subject.user_id, &category_id, &tier_id)
+        .unpublish_tier(
+            &subject.tenant_id,
+            &subject.user_id,
+            CircleManagementAuthority::Member,
+            &category_id,
+            &tier_id,
+        )
         .await
     {
         Ok(item) => success_item(context.as_ref().map(|Extension(ctx)| ctx), map_tier(item)),

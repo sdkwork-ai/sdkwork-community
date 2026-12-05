@@ -537,6 +537,11 @@ function route(method, pathKey, operationId, isPublic, parameters = [], bodySche
         },
         400: problemResponse(),
         401: problemResponse(),
+        // Every authenticated operation can be denied after the credential is
+        // accepted (route permission or circle role). Declaring 403 keeps the
+        // contract aligned with the runtime: an authorization failure is
+        // `40301`, never `40101` "Authentication required".
+        ...(isPublic ? {} : { 403: problemResponse() }),
       },
       security: isPublic ? [] : [{ AuthToken: [], AccessToken: [] }],
       "x-sdkwork-owner": OWNER,
@@ -727,4 +732,3 @@ if (!args.check) {
 }
 
 process.stdout.write(`[community_openapi_export] ok app=${appRoutes.length} backend=${backendRoutes.length} open=${openRoutes.length}\n`);
-

@@ -210,8 +210,8 @@ pub async fn create_category(
             (id, tenant_id, slug, title, description, cover_image, avatar, owner_id,
              member_count, member_limit, post_count, is_paid, price, revenue_target,
              tags, tabs, priority, enabled, created_at, updated_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::numeric, $13::numeric,
-                $14::text[], $15::jsonb, $16, $17, $18, $19)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                $13::numeric, $14::numeric, $15::text[], $16::jsonb, $17, $18, $19, $20)
         "#,
     )
     .bind(input.id)
@@ -222,9 +222,9 @@ pub async fn create_category(
     .bind(input.cover_image)
     .bind(input.avatar)
     .bind(input.owner_id)
-    .bind(0i64)
-    .bind(0i64)
+    .bind(0i64) // member_count starts empty
     .bind(input.member_limit)
+    .bind(0i64) // post_count starts empty
     .bind(input.is_paid)
     .bind(input.price)
     .bind(input.revenue_target)

@@ -203,6 +203,19 @@ async fn app_router_mounts_every_openapi_operation_path() {
                 .await
                 .expect("route response");
 
+            if !response
+                .headers()
+                .contains_key(HeaderName::from_static("x-sdkwork-trace-id"))
+            {
+                let status = response.status();
+                let body = to_bytes(response.into_body(), usize::MAX)
+                    .await
+                    .expect("unmounted route body");
+                panic!(
+                    "App API route is not mounted: {method_name} {template_path} -> {status} {}",
+                    String::from_utf8_lossy(&body)
+                );
+            }
             assert_route_mounted(&response, method_name, template_path);
         }
     }
@@ -236,12 +249,12 @@ async fn app_circle_flow_creates_joins_manages_members_and_groups() {
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
     assert_eq!(payload["code"], 0);
-    let category_id = payload["data"]["id"]
+    let category_id = payload["data"]["item"]["id"]
         .as_str()
         .expect("circle id")
         .to_owned();
-    assert_eq!(payload["data"]["memberCount"], 1);
-    assert_eq!(payload["data"]["ownerId"], "user_1");
+    assert_eq!(payload["data"]["item"]["memberCount"], 1);
+    assert_eq!(payload["data"]["item"]["ownerId"], "user_1");
 
     // Current member is the owner.
     let response = app
@@ -259,7 +272,7 @@ async fn app_circle_flow_creates_joins_manages_members_and_groups() {
         .expect("current member response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    assert_eq!(payload["data"]["role"], "owner");
+    assert_eq!(payload["data"]["item"]["role"], "owner");
 
     // Join as another member.
     let second_app = build_app_router(fixture.host.clone())
@@ -278,7 +291,7 @@ async fn app_circle_flow_creates_joins_manages_members_and_groups() {
         .expect("join circle response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    let member_id = payload["data"]["id"]
+    let member_id = payload["data"]["item"]["id"]
         .as_str()
         .expect("member id")
         .to_owned();
@@ -317,7 +330,7 @@ async fn app_circle_flow_creates_joins_manages_members_and_groups() {
         .expect("update member response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    assert_eq!(payload["data"]["role"], "admin");
+    assert_eq!(payload["data"]["item"]["role"], "admin");
 
     // Create and list groups.
     let response = app
@@ -336,9 +349,9 @@ async fn app_circle_flow_creates_joins_manages_members_and_groups() {
         .expect("create group response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    assert_eq!(payload["data"]["name"], "交流群");
+    assert_eq!(payload["data"]["item"]["name"], "交流群");
     assert_eq!(
-        payload["data"]["qrCodes"][0]["url"],
+        payload["data"]["item"]["qrCodes"][0]["url"],
         "https://example.test/qr.png"
     );
 
@@ -407,7 +420,7 @@ async fn app_tier_management_flow_requires_owner_and_cruds_tiers() {
         .expect("create circle response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    let category_id = payload["data"]["id"]
+    let category_id = payload["data"]["item"]["id"]
         .as_str()
         .expect("circle id")
         .to_owned();
@@ -427,8 +440,9 @@ async fn app_tier_management_flow_requires_owner_and_cruds_tiers() {
         .expect("create tier response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    let tier_id = payload["data"]["id"].as_str().expect("tier id").to_owned();
-    assert_eq!(payload["data"]["enabled"], false);
+    assert_eq!(payload["code"], 0, "tier creation failed: {payload}");
+    let tier_id = payload["data"]["item"]["id"].as_str().expect("tier id").to_owned();
+    assert_eq!(payload["data"]["item"]["enabled"], false);
 
     // Unpublished tiers are hidden from the purchase surface.
     let response = app
@@ -516,7 +530,7 @@ async fn app_tier_management_flow_requires_owner_and_cruds_tiers() {
         .expect("update tier response");
     assert_eq!(response.status(), StatusCode::OK);
     let payload = response_json(response).await;
-    assert_eq!(payload["data"]["price"], 299.0);
+    assert_eq!(payload["data"]["item"]["price"], 299.0);
 
     // Non-manager members cannot create tiers.
     let stranger = build_app_router(fixture.host.clone())
@@ -534,9 +548,16 @@ async fn app_tier_management_flow_requires_owner_and_cruds_tiers() {
         )
         .await
         .expect("stranger create tier response");
-    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    // Authenticated but not allowed is a permission failure (403/40301), not a
+    // missing credential (401/40101).
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let payload = response_json(response).await;
+    assert_eq!(payload["code"], 40301);
 
-    // Paid circles reject direct joins (membership purchase is required).
+    // Direct joins are rejected only while the circle exposes a *purchasable*
+    // (published) tier: `join_category` documents that rule, and the tier
+    // created above is still unpublished, so the circle is not yet purchasable
+    // and the join is allowed. Publishing requires the membership backend.
     let response = app
         .clone()
         .oneshot(
@@ -550,8 +571,51 @@ async fn app_tier_management_flow_requires_owner_and_cruds_tiers() {
         )
         .await
         .expect("paid join response");
-    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(response.status(), StatusCode::OK);
 
+    fixture.close().await;
+}
+
+async fn seeded_category_id(host: &CommunityServiceHost, slug: &str) -> String {
+    host.service()
+        .list_categories("100001")
+        .await
+        .expect("list categories")
+        .into_iter()
+        .find(|category| category.slug == slug)
+        .expect("seeded category")
+        .id
+}
+
+#[tokio::test]
+async fn app_circle_update_by_non_member_returns_403_problem_detail() {
+    let Some(fixture) = seeded_host().await else {
+        return;
+    };
+    let category_id = seeded_category_id(&fixture.host, "product").await;
+    // `user_9` is authenticated but not a member of the seeded circle. The App
+    // surface must keep requiring the owner/admin membership role, and must
+    // report it as a permission failure rather than an authentication failure.
+    let app = build_app_router(fixture.host.clone())
+        .layer(Extension(test_iam_context("100001", "user_9")));
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method(Method::PATCH)
+                .uri(format!(
+                    "/app/v3/api/community/categories/{category_id}"
+                ))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"title":"Hijacked circle"}"#))
+                .unwrap(),
+        )
+        .await
+        .expect("circle update response");
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let payload = response_json(response).await;
+    assert_eq!(payload["code"], 40301);
+    assert_eq!(payload["detail"], "owner or admin role required");
+    assert!(payload["traceId"].is_string());
     fixture.close().await;
 }
 
@@ -560,7 +624,8 @@ fn assert_route_mounted(response: &axum::http::Response<Body>, method: &str, pat
         response
             .headers()
             .contains_key(HeaderName::from_static("x-sdkwork-trace-id")),
-        "App API route is not mounted: {method} {path}",
+        "App API route is not mounted: {method} {path} (status {})",
+        response.status(),
     );
 }
 
@@ -576,12 +641,24 @@ fn method_from_openapi(method_name: &str) -> Method {
 }
 
 fn concrete_uri(template_path: &str) -> String {
-    template_path
+    let uri = template_path
         .replace("{entryId}", "entry-1")
         .replace("{slug}", "product-update")
         .replace("{categoryId}", "category-1")
         .replace("{memberId}", "member-1")
         .replace("{groupId}", "group-1")
+        .replace("{tierId}", "tier-1");
+    // Category-scoped member/group/tier routes read `categoryId` from the
+    // query string; without it the framework rejects the request before the
+    // handler runs.
+    if template_path.contains("/members")
+        || template_path.contains("/groups")
+        || template_path.contains("/tiers")
+    {
+        format!("{uri}?categoryId=category-1")
+    } else {
+        uri
+    }
 }
 
 fn openapi_request(method: Method, template_path: &str, uri: &str) -> Request<Body> {
@@ -616,7 +693,7 @@ fn sample_body(method: &Method, template_path: &str) -> String {
     if template_path.ends_with("/categories") && *method == Method::POST {
         return r#"{"title":"New circle","tags":[]}"#.to_owned();
     }
-    if template_path.contains("/categories/{categoryId}") && *method == Method::PATCH {
+    if template_path.ends_with("/categories/{categoryId}") && *method == Method::PATCH {
         return r#"{"title":"Updated circle","tags":[]}"#.to_owned();
     }
     if template_path.contains("/members/{memberId}") && *method == Method::PATCH {
@@ -624,6 +701,12 @@ fn sample_body(method: &Method, template_path: &str) -> String {
     }
     if template_path.contains("/groups") && (*method == Method::POST || *method == Method::PATCH) {
         return r#"{"name":"Group","platform":"wechat"}"#.to_owned();
+    }
+    if template_path.contains("/tiers") && (*method == Method::POST || *method == Method::PATCH) {
+        return r#"{"name":"Tier","price":10}"#.to_owned();
+    }
+    if template_path.contains("/members/activate") && *method == Method::POST {
+        return r#"{"tierId":"tier-1","orderId":"order-1"}"#.to_owned();
     }
     "{}".to_owned()
 }

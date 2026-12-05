@@ -1,7 +1,9 @@
+mod authority;
 mod error;
 mod integration;
 mod service;
 
+pub use authority::CircleManagementAuthority;
 pub use error::CommunityServiceError;
 pub use integration::{
     is_paid_order_status, CommerceIntegration, CommerceIntegrationConfig, CommerceScope,

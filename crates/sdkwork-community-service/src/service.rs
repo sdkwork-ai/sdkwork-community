@@ -11,6 +11,7 @@ use sdkwork_community_storage_sqlx::{
 use sdkwork_id_core::{IdGenerator, SnowflakeIdGenerator};
 use sdkwork_utils_rust::{slugify, validated_offset_list_params};
 
+use crate::authority::CircleManagementAuthority;
 use crate::error::CommunityServiceError;
 use crate::integration::{
     CommerceIntegration, CommerceIntegrationConfig, CommerceScope, MembershipPackageRegistration,
@@ -722,7 +723,7 @@ impl CommunityService {
     ) -> Result<CommunityCommandAccepted, CommunityServiceError> {
         let entry = self.retrieve_entry(tenant_id, entry_id, false).await?;
         if entry.author_id != author_id {
-            return Err(CommunityServiceError::Unauthorized(
+            return Err(CommunityServiceError::Forbidden(
                 "only the author can delete this entry".to_owned(),
             ));
         }
@@ -831,7 +832,7 @@ impl CommunityService {
         match member.as_ref().map(|member| member.role.as_str()) {
             Some("owner") => {}
             _ => {
-                return Err(CommunityServiceError::Unauthorized(
+                return Err(CommunityServiceError::Forbidden(
                     "owner role required to delete the circle".to_owned(),
                 ));
             }
@@ -923,10 +924,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         command: CommunityCircleCommand,
     ) -> Result<CommunityCategoryView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         self.store
             .update_category(
@@ -1069,11 +1071,12 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         member_id: &str,
         command: CommunityMemberPatchCommand,
     ) -> Result<CommunityMemberView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         let member = self
             .list_members(tenant_id, category_id)
@@ -1116,10 +1119,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         member_id: &str,
     ) -> Result<CommunityCommandAccepted, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         let deleted = self
             .store
@@ -1201,11 +1205,12 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         group_id: &str,
         command: CommunityGroupCommand,
     ) -> Result<CommunityGroupView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         self.store
             .update_group(
@@ -1240,10 +1245,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         group_id: &str,
     ) -> Result<CommunityCommandAccepted, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         let deleted = self
             .store
@@ -1306,7 +1312,7 @@ impl CommunityService {
     ) -> Result<(), CommunityServiceError> {
         let member = self.current_member(tenant_id, category_id, user_id).await?;
         if member.is_none() {
-            return Err(CommunityServiceError::Unauthorized(
+            return Err(CommunityServiceError::Forbidden(
                 "membership required".to_owned(),
             ));
         }
@@ -1417,14 +1423,23 @@ impl CommunityService {
         tenant_id: &str,
         category_id: &str,
         user_id: &str,
+        authority: CircleManagementAuthority,
     ) -> Result<(), CommunityServiceError> {
-        let member = self.current_member(tenant_id, category_id, user_id).await?;
-        match member.as_ref().map(|member| member.role.as_str()) {
-            Some("owner" | "admin") => Ok(()),
-            _ => Err(CommunityServiceError::Unauthorized(
-                "owner or admin role required".to_owned(),
-            )),
+        // The Backend API (admin console) authorizes through the platform
+        // permission declared on its route (`community.*.manage`/`write`); it
+        // must not additionally require a circle membership row, because the
+        // official circles are owned by the synthetic operator account and a
+        // human administrator is never one of their members.
+        if authority == CircleManagementAuthority::PlatformOperator {
+            return Ok(());
         }
+        let member = self.current_member(tenant_id, category_id, user_id).await?;
+        if manager_role_grants_management(member.as_ref().map(|member| member.role.as_str())) {
+            return Ok(());
+        }
+        Err(CommunityServiceError::Forbidden(
+            "owner or admin role required".to_owned(),
+        ))
     }
 
     /// Lists circle membership tiers. `enabled_only` hides unpublished tiers
@@ -1449,10 +1464,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         command: CommunityTierCommand,
     ) -> Result<CommunityTierView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         if command.name.trim().is_empty() {
             return Err(CommunityServiceError::Validation(
@@ -1492,11 +1508,12 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         tier_id: &str,
         command: CommunityTierCommand,
     ) -> Result<CommunityTierView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         let existing = self.retrieve_tier(tenant_id, category_id, tier_id).await?;
         if command.price < 0.0 {
@@ -1570,6 +1587,7 @@ impl CommunityService {
                     self.publish_tier(
                         &category.tenant_id,
                         OFFICIAL_CIRCLE_OPERATOR_USER_ID,
+                        CircleManagementAuthority::Member,
                         &category.id,
                         &tier.id,
                     )
@@ -1588,10 +1606,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         tier_id: &str,
     ) -> Result<CommunityTierView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         let tier = self.retrieve_tier(tenant_id, category_id, tier_id).await?;
         if tier.enabled
@@ -1684,10 +1703,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         tier_id: &str,
     ) -> Result<CommunityTierView, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         self.store
             .update_tier(
@@ -1719,10 +1739,11 @@ impl CommunityService {
         &self,
         tenant_id: &str,
         actor_user_id: &str,
+        authority: CircleManagementAuthority,
         category_id: &str,
         tier_id: &str,
     ) -> Result<CommunityCommandAccepted, CommunityServiceError> {
-        self.require_manager(tenant_id, category_id, actor_user_id)
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
             .await?;
         let deleted = self
             .store
@@ -1962,6 +1983,12 @@ impl CommunityService {
             status: Some(format!("rebuilt:{rebuilt}")),
         })
     }
+}
+
+/// `owner` and `admin` membership roles may manage the circle on the App
+/// surface; every other role (or the absence of a membership row) may not.
+fn manager_role_grants_management(role: Option<&str>) -> bool {
+    matches!(role, Some("owner" | "admin"))
 }
 
 /// Groups the official circles into the set-based tier query batches that
@@ -2310,6 +2337,46 @@ mod tests {
         assert!(
             !body.contains(".list_tiers("),
             "publish_official_circle_tiers must not loop over list_tiers"
+        );
+    }
+
+    #[test]
+    fn circle_membership_management_requires_owner_or_admin() {
+        assert!(manager_role_grants_management(Some("owner")));
+        assert!(manager_role_grants_management(Some("admin")));
+        assert!(!manager_role_grants_management(Some("member")));
+        assert!(!manager_role_grants_management(None));
+    }
+
+    #[test]
+    fn platform_operator_authority_does_not_require_circle_membership() {
+        // The Backend API (admin console) authorizes through the platform
+        // permission on the route. It must not inherit the App surface's
+        // membership rule: the seeded official circles are owned by
+        // `sdkwork-official`, so a human administrator has no membership row
+        // and used to receive 401 "owner or admin role required".
+        const SOURCE: &str = include_str!("service.rs");
+        let start = SOURCE
+            .find("async fn require_manager(")
+            .expect("require_manager is defined in service.rs");
+        let end = start
+            + SOURCE[start..]
+                .find("    /// Lists circle membership tiers.")
+                .expect("require_manager is followed by list_tiers");
+        let body = &SOURCE[start..end];
+        let operator_short_circuit = body
+            .find("CircleManagementAuthority::PlatformOperator")
+            .expect("require_manager recognizes the platform operator authority");
+        let membership_lookup = body
+            .find("self.current_member(")
+            .expect("require_manager checks the member role");
+        assert!(
+            operator_short_circuit < membership_lookup,
+            "the operator authority must return before the membership lookup"
+        );
+        assert!(
+            !body.contains("CommunityServiceError::Unauthorized"),
+            "a role/permission failure must be Forbidden, not Unauthorized"
         );
     }
 }

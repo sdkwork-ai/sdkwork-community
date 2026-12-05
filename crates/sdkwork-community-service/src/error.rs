@@ -10,6 +10,8 @@ pub enum CommunityServiceError {
     Conflict(String),
     #[error("unauthorized: {0}")]
     Unauthorized(String),
+    #[error("forbidden: {0}")]
+    Forbidden(String),
     #[error("storage: {0}")]
     Storage(String),
     #[error("integration: {0}")]
@@ -24,6 +26,7 @@ impl CommunityServiceError {
             Self::NotFound(_) => "not-found",
             Self::Conflict(_) => "conflict",
             Self::Unauthorized(_) => "unauthorized",
+            Self::Forbidden(_) => "forbidden",
             Self::Storage(_) | Self::Integration(_) => "internal",
         }
     }
@@ -35,6 +38,7 @@ impl CommunityServiceError {
             | Self::NotFound(message)
             | Self::Conflict(message)
             | Self::Unauthorized(message)
+            | Self::Forbidden(message)
             | Self::Storage(message)
             | Self::Integration(message) => message,
         }
