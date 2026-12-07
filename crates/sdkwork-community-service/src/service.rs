@@ -195,6 +195,19 @@ pub struct CommunityMemberPatchCommand {
     pub status: Option<String>,
 }
 
+/// Command that adds one person to a circle from the admin console.
+///
+/// The operator names the account explicitly, so capacity and the paid-tier
+/// purchase guard are handled here instead of being inferred from the caller's
+/// own membership.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommunityMemberCreateCommand {
+    pub user_id: String,
+    pub user_name: String,
+    pub role: Option<String>,
+}
+
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CommunityGroupCommand {
@@ -1065,6 +1078,85 @@ impl CommunityService {
         self.current_member(tenant_id, category_id, user_id)
             .await?
             .ok_or_else(|| CommunityServiceError::Storage("joined membership not found".to_owned()))
+    }
+
+    /// Adds one person to a circle on behalf of an operator.
+    ///
+    /// This is the admin-console write path: the circle owner or an operator
+    /// with `community.members.write` grants the membership directly, so the
+    /// paid-tier purchase guard that protects self-service joins is
+    /// intentionally bypassed. Capacity, duplicates, and the grantable role set
+    /// are still enforced, and the circle member counter is kept in sync.
+    pub async fn add_member(
+        &self,
+        tenant_id: &str,
+        actor_user_id: &str,
+        authority: CircleManagementAuthority,
+        category_id: &str,
+        command: CommunityMemberCreateCommand,
+    ) -> Result<CommunityMemberView, CommunityServiceError> {
+        self.require_manager(tenant_id, category_id, actor_user_id, authority)
+            .await?;
+        let user_id = command.user_id.trim();
+        if user_id.is_empty() {
+            return Err(CommunityServiceError::Validation(
+                "userId is required".to_owned(),
+            ));
+        }
+        let user_name = command.user_name.trim();
+        let user_name = if user_name.is_empty() {
+            user_id
+        } else {
+            user_name
+        };
+        // An added member is never the circle owner: ownership stays with the
+        // circle's own owner row instead of being reassigned by an add.
+        let role = match command
+            .role
+            .as_deref()
+            .map(str::trim)
+            .filter(|role| !role.is_empty())
+        {
+            None | Some("member") => "member",
+            Some("admin") => "admin",
+            Some(other) => {
+                return Err(CommunityServiceError::Validation(format!(
+                    "role {other} cannot be granted when adding a member"
+                )));
+            }
+        };
+        if self
+            .current_member(tenant_id, category_id, user_id)
+            .await?
+            .is_some()
+        {
+            return Err(CommunityServiceError::Conflict(format!(
+                "user {user_id} is already a member of this circle"
+            )));
+        }
+        // Also asserts the circle exists (and is capped) before the insert.
+        self.ensure_member_capacity(tenant_id, category_id).await?;
+        let member_id = self.next_entity_id()?;
+        self.store
+            .create_member(NewCommunityMember {
+                id: member_id.clone(),
+                tenant_id: tenant_id.to_owned(),
+                category_id: category_id.to_owned(),
+                user_id: user_id.to_owned(),
+                user_name: user_name.to_owned(),
+                role: role.to_owned(),
+                bio: None,
+                now: Utc::now().to_rfc3339(),
+            })
+            .await
+            .map_err(|error| CommunityServiceError::Storage(error.to_string()))?;
+        self.adjust_category_counts(tenant_id, category_id, 1, 0)
+            .await?;
+        self.list_members(tenant_id, category_id)
+            .await?
+            .into_iter()
+            .find(|member| member.id == member_id)
+            .ok_or_else(|| CommunityServiceError::NotFound(format!("member {member_id} not found")))
     }
 
     pub async fn update_member(

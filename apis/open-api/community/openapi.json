@@ -820,6 +820,30 @@
           }
         }
       },
+      "CommunityMemberCreateCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "userName"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "userName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "member",
+              "admin"
+            ]
+          }
+        }
+      },
       "CommunityGroupQr": {
         "type": "object",
         "additionalProperties": false,

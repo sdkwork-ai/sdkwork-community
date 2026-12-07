@@ -20,7 +20,7 @@
   "baseUrl": "http://127.0.0.1:18080",
   "standardProfile": "sdkwork-v3",
   "fixedSdkVersion": "0.1.0",
-  "ownerOnlyOperationCount": 25,
+  "ownerOnlyOperationCount": 26,
   "operations": [
     {
       "method": "POST",
@@ -91,6 +91,11 @@
       "method": "PATCH",
       "operationId": "groups.update",
       "path": "/backend/v3/api/community/groups/{groupId}"
+    },
+    {
+      "method": "POST",
+      "operationId": "members.create",
+      "path": "/backend/v3/api/community/members"
     },
     {
       "method": "DELETE",

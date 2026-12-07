@@ -362,6 +362,10 @@
             "permission": "community.members.read"
           },
           {
+            "operationId": "members.create",
+            "permission": "community.members.write"
+          },
+          {
             "operationId": "members.update",
             "permission": "community.members.write"
           },

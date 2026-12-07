@@ -101,6 +101,16 @@ const domainSchemas = {
       status: { type: "string" },
     },
   },
+  CommunityMemberCreateCommand: {
+    type: "object",
+    additionalProperties: false,
+    required: ["userId", "userName"],
+    properties: {
+      userId: { type: "string", minLength: 1 },
+      userName: { type: "string" },
+      role: { type: "string", enum: ["member", "admin"] },
+    },
+  },
   CommunityGroupQr: {
     type: "object",
     additionalProperties: false,
@@ -407,6 +417,7 @@ const backendRoutes = [
   route("get", "/backend/v3/api/community/moderation/queue", "moderation.queue.list", false),
   route("post", "/backend/v3/api/community/recommendations/rebuild", "recommendations.rebuild", false),
   route("get", "/backend/v3/api/community/members", "members.management.list", false, [categoryQueryParam()]),
+  route("post", "/backend/v3/api/community/members", "members.create", false, [categoryQueryParam()], "CommunityMemberCreateCommand"),
   route("patch", "/backend/v3/api/community/members/{memberId}", "members.update", false, [pathParam("memberId"), categoryQueryParam()], "CommunityMemberPatchCommand"),
   route("delete", "/backend/v3/api/community/members/{memberId}", "members.delete", false, [pathParam("memberId"), categoryQueryParam()]),
   route("get", "/backend/v3/api/community/groups", "groups.management.list", false, [categoryQueryParam()]),

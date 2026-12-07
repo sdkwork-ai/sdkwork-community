@@ -147,6 +147,10 @@
       "sha256": "c98e29c4e7b360ecd92ca588b51fec91599683b6071e1ec6dd0e5bbf3115b5cf"
     },
     {
+      "path": "src/types/community-member-create-command.ts",
+      "sha256": "87a63b03bdaa9f068ff2e987d6ccb5c5c277bbc5ab8a66f0a46ceb3cffbbd2b9"
+    },
+    {
       "path": "src/types/community-member-patch-command.ts",
       "sha256": "37e11d60ff30a936eae10800e00709a756abc49760f477365f718d6c81395b9f"
     },
@@ -196,7 +200,7 @@
     },
     {
       "path": "src/types/index.ts",
-      "sha256": "c5673a46776869b66253a4ee25a5fce327164c51bc89eadff15ebacc24642349"
+      "sha256": "24f29d8ddbb208a510c91bdf0d997963ddc1218aed172d8851c6e6d01b89763a"
     },
     {
       "path": "src/types/page-info.ts",

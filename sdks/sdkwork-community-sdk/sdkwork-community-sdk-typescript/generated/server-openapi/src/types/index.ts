@@ -14,6 +14,7 @@ export type { CommunityCategory } from './community-category';
 export type { CommunityCircleCommand } from './community-circle-command';
 export type { CommunityMemberResponse } from './community-member-response';
 export type { CommunityMemberPatchCommand } from './community-member-patch-command';
+export type { CommunityMemberCreateCommand } from './community-member-create-command';
 export type { CommunityGroupQr } from './community-group-qr';
 export type { CommunityGroupResponse } from './community-group-response';
 export type { CommunityGroupCommand } from './community-group-command';

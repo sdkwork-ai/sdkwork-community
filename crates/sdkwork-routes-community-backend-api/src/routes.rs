@@ -6,8 +6,8 @@ use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use sdkwork_community_service::{
     CircleManagementAuthority, CommunityCategoryCommand, CommunityCircleCommand,
-    CommunityGroupCommand, CommunityMemberPatchCommand, CommunityModerationCommand,
-    CommunityService, CommunityTierCommand,
+    CommunityGroupCommand, CommunityMemberCreateCommand, CommunityMemberPatchCommand,
+    CommunityModerationCommand, CommunityService, CommunityTierCommand,
 };
 use sdkwork_community_storage_sqlx::CommunityFeedQuery;
 use sdkwork_iam_context_service::IamAppContext;
@@ -105,7 +105,10 @@ pub fn build_backend_router(
             "/backend/v3/api/community/recommendations/rebuild",
             post(rebuild_recommendations),
         )
-        .route("/backend/v3/api/community/members", get(list_members))
+        .route(
+            "/backend/v3/api/community/members",
+            get(list_members).post(create_member),
+        )
         .route(
             "/backend/v3/api/community/members/{memberId}",
             patch(update_member).delete(remove_member),
@@ -477,6 +480,33 @@ async fn list_members(
                 Some(count),
             )
         }
+        Err(error) => map_service_error(context.as_ref().map(|Extension(ctx)| ctx), error),
+    }
+}
+
+async fn create_member(
+    State(state): State<BackendState>,
+    Query(params): Query<CategoryQueryParams>,
+    context: Option<Extension<WebRequestContext>>,
+    iam: Option<Extension<IamAppContext>>,
+    Json(body): Json<CommunityMemberCreateCommand>,
+) -> Response {
+    let subject = match auth_subject(context.as_ref().map(|Extension(ctx)| ctx), iam) {
+        Ok(subject) => subject,
+        Err(response) => return response,
+    };
+    match state
+        .service
+        .add_member(
+            &subject.tenant_id,
+            &subject.user_id,
+            CircleManagementAuthority::PlatformOperator,
+            &params.category_id,
+            body,
+        )
+        .await
+    {
+        Ok(item) => success_item(context.as_ref().map(|Extension(ctx)| ctx), map_member(item)),
         Err(error) => map_service_error(context.as_ref().map(|Extension(ctx)| ctx), error),
     }
 }

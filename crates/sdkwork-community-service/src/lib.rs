@@ -16,7 +16,8 @@ pub use service::{
     CommunityActivateMembershipCommand, CommunityCategoryCommand, CommunityCategoryView,
     CommunityCircleCommand, CommunityCommandAccepted, CommunityCommentCommand,
     CommunityCommentView, CommunityEntryCommand, CommunityEntryView, CommunityGroupCommand,
-    CommunityGroupQrView, CommunityGroupView, CommunityMemberPatchCommand, CommunityMemberView,
-    CommunityModerationCommand, CommunityPublicationReadinessView, CommunityReactionCommand,
-    CommunityReactionSetAccepted, CommunityService, CommunityTierCommand, CommunityTierView,
+    CommunityGroupQrView, CommunityGroupView, CommunityMemberCreateCommand,
+    CommunityMemberPatchCommand, CommunityMemberView, CommunityModerationCommand,
+    CommunityPublicationReadinessView, CommunityReactionCommand, CommunityReactionSetAccepted,
+    CommunityService, CommunityTierCommand, CommunityTierView,
 };

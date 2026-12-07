@@ -1,7 +1,7 @@
 import { backendApiPath } from './paths';
 import type { ApiRequestOptions, HttpClient } from '../http/client';
 
-import type { CommunityCategoryCommand, CommunityCircleCommand, CommunityFeatureCommand, CommunityGroupCommand, CommunityMemberPatchCommand, CommunityModerationCommand, CommunityPinCommand, CommunityTierCommand, SdkWorkPageData } from '../types';
+import type { CommunityCategoryCommand, CommunityCircleCommand, CommunityFeatureCommand, CommunityGroupCommand, CommunityMemberCreateCommand, CommunityMemberPatchCommand, CommunityModerationCommand, CommunityPinCommand, CommunityTierCommand, SdkWorkPageData } from '../types';
 
 
 export interface CommunityTiersManagementListParams {
@@ -187,6 +187,10 @@ export class CommunityMembersManagementApi {
   }
 }
 
+export interface CommunityMembersCreateParams {
+  categoryId: string;
+}
+
 export interface CommunityMembersUpdateParams {
   categoryId: string;
 }
@@ -204,6 +208,14 @@ export class CommunityMembersApi {
     this.management = new CommunityMembersManagementApi(client);
   }
 
+
+/** Community members.create */
+  async create(body: CommunityMemberCreateCommand, params: CommunityMembersCreateParams, requestOptions?: ApiRequestOptions): Promise<Record<string, unknown>> {
+    const query = buildQueryString([
+      { name: 'category_id', value: params.categoryId, style: 'form', explode: true, allowReserved: false },
+    ]);
+    return this.client.request<Record<string, unknown>>(appendQueryString(backendApiPath(`/community/members`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'POST' as any, body, contentType: 'application/json', sdkworkUnwrapKind: 'item' });
+  }
 
 /** Community members.update */
   async update(memberId: string, body: CommunityMemberPatchCommand, params: CommunityMembersUpdateParams, requestOptions?: ApiRequestOptions): Promise<Record<string, unknown>> {

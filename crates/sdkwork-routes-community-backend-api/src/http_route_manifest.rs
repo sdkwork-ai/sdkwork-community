@@ -93,6 +93,13 @@ const ROUTES: &[HttpRoute] = &[
     )
     .with_required_permission("community.members.read"),
     HttpRoute::dual_token(
+        HttpMethod::Post,
+        "/backend/v3/api/community/members",
+        "community",
+        "members.create",
+    )
+    .with_required_permission("community.members.write"),
+    HttpRoute::dual_token(
         HttpMethod::Patch,
         "/backend/v3/api/community/members/{memberId}",
         "community",
