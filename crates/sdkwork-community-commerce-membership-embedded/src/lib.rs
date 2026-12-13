@@ -25,7 +25,7 @@ use sdkwork_membership_repository_sqlx::shared::current_timestamp_string;
 use sdkwork_membership_repository_sqlx::{
     AdminMembershipStore, AdminMembershipSubject, AppMembershipEntityIdGenerator,
     CreateAdminMembershipPackageCommand, PostgresCommerceMembershipStore,
-    TimestampMembershipEntityIdGenerator,
+    SnowflakeMembershipEntityIdGenerator,
 };
 
 /// Overrides the platform service tenant id used for embedded membership
@@ -46,7 +46,7 @@ pub const SDKWORK_COMMUNITY_MEMBERSHIP_SERVICE_OPERATOR_ID_ENV: &str =
 /// In-process publisher backed by the embedded membership repository.
 pub struct EmbeddedMembershipPackagePublisher {
     store: Arc<dyn AdminMembershipStore + Send + Sync>,
-    id_generator: TimestampMembershipEntityIdGenerator,
+    id_generator: SnowflakeMembershipEntityIdGenerator,
     subject: AdminMembershipSubject,
 }
 
@@ -59,7 +59,7 @@ impl EmbeddedMembershipPackagePublisher {
         })?;
         Ok(Self {
             store: Arc::new(PostgresCommerceMembershipStore::new(pg_pool.clone())),
-            id_generator: TimestampMembershipEntityIdGenerator::default(),
+            id_generator: SnowflakeMembershipEntityIdGenerator::default(),
             subject: service_subject_from_env(),
         })
     }
@@ -92,7 +92,7 @@ impl MembershipPackagePublisher for EmbeddedMembershipPackagePublisher {
             let currency_code = registration.currency_code.trim().to_ascii_uppercase();
             let package_id = self
                 .id_generator
-                .generate_entity_uuid()
+                .generate_entity_id()
                 .map_err(|error| format!("membership package id generation failed: {error:?}"))?;
             let item = self
                 .store
