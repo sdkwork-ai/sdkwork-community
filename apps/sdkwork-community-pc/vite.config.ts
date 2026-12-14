@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
     ? process.env.SDKWORK_ACCESS_TOKEN ?? env.SDKWORK_ACCESS_TOKEN ?? ''
     : '';
   return {
+    // React must resolve to one instance: a second copy makes every hook in it read a null dispatcher.
+    resolve: { dedupe: ['react', 'react-dom'] },
     plugins: [
       // The bootstrap credential reaches the renderer only through the shared IAM
       // plugin (dev-server HTML injection as
