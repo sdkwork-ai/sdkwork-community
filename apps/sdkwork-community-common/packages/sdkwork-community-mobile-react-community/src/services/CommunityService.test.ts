@@ -270,6 +270,26 @@ describe("CommunityService", () => {
     expect(persisted?.images).toEqual(["drive://spaces/up/nodes/0-photo.png"]);
   });
 
+  it("keeps Drive references for pending and feed posts while resolving author previews", async () => {
+    const uri = "drive://spaces/community-space/nodes/photo-node";
+    configureCommunityMediaRuntimePort({
+      uploadImages: async () => [uri],
+      resolveDisplayUrl: async () => "https://cdn.example.test/grants/photo-node.png?signature=temporary",
+    });
+    try {
+      const file = new File(["image-bytes"], "photo.png", { type: "image/png" });
+      const entry = { id: "pending-photo-post", categoryId: AI_DEVELOPERS_ID, kind: "discussion" as const, title: "待审核动态", excerpt: "带图动态", body: "带图动态", author: { id: "user-1", name: "测试用户" }, stats: { commentCount: 0, reactionCount: 0, shareCount: 0, viewCount: 0 }, publishedAt: String(Date.now()), lastActivityAt: String(Date.now()), reviewState: "pending_review" as const, media: [uri] };
+      const originalPort = createInMemoryCommunityAppSdkPort();
+      configureCommunityRuntimePort({ ...originalPort, community: { ...originalPort.community, entries: { ...originalPort.community.entries, create: async ()=>entry } } });
+      const post = await CommunityService.createPost(AI_DEVELOPERS_ID, "带图动态", [file]);
+      expect(post.images).toEqual(["https://cdn.example.test/grants/photo-node.png?signature=temporary"]);
+      const timeline = await CommunityService.getPostsByCommunity(AI_DEVELOPERS_ID);
+      expect(timeline.find((item) => item.id === post.id)?.images).toEqual([uri]);
+    } finally {
+      resetCommunityMediaRuntimePort();
+    }
+  });
+
   it("refuses media posts when the host has no media runtime", async () => {
     const file = new File(["image-bytes"], "photo.png", { type: "image/png" });
     await expect(

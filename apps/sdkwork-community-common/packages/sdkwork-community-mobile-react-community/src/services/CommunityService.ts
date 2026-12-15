@@ -64,7 +64,7 @@ function mergePendingPosts(communityId: string, posts: Post[], tag?: string): Po
     return posts;
   }
   const ids = new Set(posts.map((post) => post.id));
-  return [...pending.filter((post) => !ids.has(post.id)), ...posts];
+  return [...pending.filter((post) => !ids.has(post.id)), ...posts.map((post) => ({ ...post, images: post.images ? [...post.images] : undefined }))];
 }
 
 function mergePendingResources(communityId: string, resources: Resource[]): Resource[] {
@@ -567,6 +567,8 @@ export const CommunityService = {
       title?: string;
     } = {},
   ): Promise<Post> {
+    // The author sees transient reader URLs, but the persisted media list must
+    // keep the canonical Drive references so every reader can resolve them.
     const media =
       images && images.length > 0 ? await getCommunityMediaRuntime().uploadImages(images) : [];
     const kind = options.kind ?? "discussion";
@@ -581,7 +583,7 @@ export const CommunityService = {
       ...(tags.length > 0 ? { tags } : {}),
     });
     const post = await resolvePostImages(mapEntryToPost(entry));
-    rememberPendingPost(communityId, post);
+    rememberPendingPost(communityId, { ...post, images: media });
     return post;
   },
 
