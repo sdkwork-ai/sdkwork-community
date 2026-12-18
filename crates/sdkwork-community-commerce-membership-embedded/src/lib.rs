@@ -119,6 +119,11 @@ impl MembershipPackagePublisher for EmbeddedMembershipPackagePublisher {
                         duration_days: registration.duration_days,
                         discount: registration.discount,
                         status: registration.status,
+                        // Community package publication predates the
+                        // commercial team monthly-Credit policy and must not
+                        // invent a rate for those packages.
+                        seat_credit_monthly_amount: None,
+                        seat_credit_policy_version: None,
                     },
                     request_id,
                     requested_at: current_timestamp_string(),

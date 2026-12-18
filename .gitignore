@@ -92,6 +92,14 @@ sdks/**/*.d.ts.map
 # The sibling rule is enforced against tracked files by
 # `sdkwork-specs/tools/check-repository-baseline-content.mjs` instead.
 
+# Targeted tsc emit next to the source for packages that ship .ts entrypoints (never committed)
+apps/sdkwork-community-common/packages/sdkwork-community-contracts/src/**/*.js
+apps/sdkwork-community-common/packages/sdkwork-community-contracts/src/**/*.d.ts
+apps/sdkwork-community-common/packages/sdkwork-community-mobile-react-community/src/**/*.js
+apps/sdkwork-community-common/packages/sdkwork-community-mobile-react-community/src/**/*.d.ts
+apps/sdkwork-community-common/packages/sdkwork-community-sdk-ports/src/**/*.js
+apps/sdkwork-community-common/packages/sdkwork-community-sdk-ports/src/**/*.d.ts
+
 # ---- auto-audited: local artifacts that must never be committed ----
 *.key
 *.pem
