@@ -2292,6 +2292,7 @@ dependencies = [
  "sdkwork-community-service",
  "sdkwork-database-sqlx",
  "sdkwork-membership-repository-sqlx",
+ "sdkwork-utils-rust",
 ]
 
 [[package]]
@@ -2516,6 +2517,7 @@ dependencies = [
 name = "sdkwork-iam-directory-repository-sqlx"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "sdkwork-database-config",
  "sdkwork-iam-context-service",
  "sqlx",
@@ -2585,6 +2587,7 @@ name = "sdkwork-membership-repository-sqlx"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "sdkwork-account-service",
  "sdkwork-contract-service",
  "sdkwork-database-config",
  "sdkwork-database-id",
@@ -2618,6 +2621,7 @@ dependencies = [
  "chrono",
  "sdkwork-contract-service",
  "sdkwork-database-id",
+ "sdkwork-membership-repository-sqlx",
  "sdkwork-order-integration-partner",
  "sdkwork-order-service",
  "sdkwork-payment-repository-sqlx",

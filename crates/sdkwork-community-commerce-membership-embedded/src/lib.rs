@@ -65,7 +65,7 @@ impl EmbeddedMembershipPackagePublisher {
     }
 
     pub fn service_subject(&self) -> AdminMembershipSubject {
-        self.subject
+        self.subject.clone()
     }
 }
 
@@ -152,29 +152,42 @@ fn scoped_subject(
     scope: &CommerceScope,
     fallback: &AdminMembershipSubject,
 ) -> AdminMembershipSubject {
+    let organization_subject = scope
+        .organization_id()
+        .map(str::trim)
+        .filter(|value| !value.is_empty() && *value != "0");
+    let organization_scope = organization_subject
+        .and_then(|value| sdkwork_utils_rust::organization_scope_id(Some(value)))
+        .and_then(|value| i64::try_from(value).ok());
     AdminMembershipSubject {
         tenant_id: scope
             .tenant_id()
             .and_then(|value| value.parse::<i64>().ok())
             .filter(|value| *value > 0)
             .unwrap_or(fallback.tenant_id),
-        organization_id: scope
-            .organization_id()
-            .and_then(|value| value.parse::<i64>().ok())
-            .filter(|value| *value >= 0)
-            .unwrap_or(fallback.organization_id),
+        organization_id: organization_scope.unwrap_or(fallback.organization_id),
+        organization_subject_id: match (organization_subject, organization_scope) {
+            (Some(value), Some(_)) => value.to_owned(),
+            _ => fallback.organization_subject_id.clone(),
+        },
         operator_id: fallback.operator_id,
         operator_type: fallback.operator_type,
     }
 }
 
 fn service_subject_from_env() -> AdminMembershipSubject {
+    let organization_id = non_negative_env_i64(
+        SDKWORK_COMMUNITY_MEMBERSHIP_SERVICE_ORGANIZATION_ID_ENV,
+        0,
+    );
     AdminMembershipSubject {
         tenant_id: positive_env_i64(SDKWORK_COMMUNITY_MEMBERSHIP_SERVICE_TENANT_ID_ENV, 1),
-        organization_id: non_negative_env_i64(
-            SDKWORK_COMMUNITY_MEMBERSHIP_SERVICE_ORGANIZATION_ID_ENV,
-            0,
-        ),
+        organization_id,
+        organization_subject_id: if organization_id > 0 {
+            organization_id.to_string()
+        } else {
+            String::new()
+        },
         operator_id: positive_env_i64(SDKWORK_COMMUNITY_MEMBERSHIP_SERVICE_OPERATOR_ID_ENV, 1),
         // Canonical backend operator type: service/operator account.
         operator_type: 1,
@@ -206,6 +219,7 @@ mod tests {
         let fallback = AdminMembershipSubject {
             tenant_id: 1,
             organization_id: 0,
+            organization_subject_id: String::new(),
             operator_id: 9,
             operator_type: 1,
         };
@@ -215,18 +229,33 @@ mod tests {
         );
         assert_eq!(scoped.tenant_id, 100001);
         assert_eq!(scoped.organization_id, 7);
+        assert_eq!(scoped.organization_subject_id, "7");
         assert_eq!(scoped.operator_id, 9);
         assert_eq!(scoped.operator_type, 1);
+
+        let enterprise = scoped_subject(
+            &CommerceScope::new("100001").with_organization_id(
+                "iamorg-500e6f87-aca2-4731-b4e3-087f9ecb0249",
+            ),
+            &fallback,
+        );
+        assert_eq!(enterprise.organization_id, 2904049576270590581);
+        assert_eq!(
+            enterprise.organization_subject_id,
+            "iamorg-500e6f87-aca2-4731-b4e3-087f9ecb0249"
+        );
 
         // A tenant the deployment cannot represent numerically keeps the
         // configured service fallback instead of failing the mutation.
         let unscoped = scoped_subject(&CommerceScope::new("tenant-alpha"), &fallback);
         assert_eq!(unscoped.tenant_id, 1);
         assert_eq!(unscoped.organization_id, 0);
+        assert_eq!(unscoped.organization_subject_id, "");
 
         let tenant_level = scoped_subject(&CommerceScope::new("42"), &fallback);
         assert_eq!(tenant_level.tenant_id, 42);
         assert_eq!(tenant_level.organization_id, 0);
+        assert_eq!(tenant_level.organization_subject_id, "");
     }
 
     // Single env-mutating test on purpose: both scenarios share process env
