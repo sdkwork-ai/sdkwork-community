@@ -256,3 +256,18 @@ CREATE INDEX IF NOT EXISTS idx_community_membership_tier_category
 INSERT INTO community_schema_version (id, version, applied_at)
 VALUES ('community.storage', 'community.storage.v1', '2026-06-06T00:00:00Z')
 ON CONFLICT (id) DO NOTHING;
+
+-- Reference/FK and tenant-scope supporting indexes (DATABASE_SPEC.md section 10.1,
+-- DB180; baseline parity with 0001_community_reference_indexes).
+CREATE INDEX IF NOT EXISTS idx_community_group_tenant_scope
+    ON community_group (tenant_id, id);
+CREATE INDEX IF NOT EXISTS idx_community_entry_category_id
+    ON community_entry (category_id);
+CREATE INDEX IF NOT EXISTS idx_community_comment_tenant_scope
+    ON community_comment (tenant_id, id);
+CREATE INDEX IF NOT EXISTS idx_community_moderation_event_tenant_scope
+    ON community_moderation_event (tenant_id, id);
+CREATE INDEX IF NOT EXISTS idx_community_recommendation_snapshot_source_entry_id
+    ON community_recommendation_snapshot (source_entry_id);
+CREATE INDEX IF NOT EXISTS idx_community_recommendation_snapshot_recommended_entry_id
+    ON community_recommendation_snapshot (recommended_entry_id);
