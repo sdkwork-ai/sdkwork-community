@@ -20,22 +20,56 @@
       "common": [
         "common/003_official_circles.sql",
         "common/004_official_circles_tiers.sql",
-        "common/005_official_agent_circle.sql",
-        "common/006_birdcoder_vip_and_ai_relay.sql"
+        "common/005_official_agent_circle.sql"
       ],
       "locales": {
-        "zh-CN": []
+        "zh-CN": [],
+        "en-US": []
+      },
+      "oems": {
+        "birdcoder": {
+          "common": [],
+          "locales": {
+            "zh-CN": [
+              "oems/birdcoder/locales/zh-CN/006_birdcoder_vip_and_ai_relay.sql"
+            ],
+            "en-US": [
+              "oems/birdcoder/locales/en-US/006_birdcoder_vip_and_ai_relay.sql"
+            ]
+          }
+        },
+        "aidaxuesheng": {
+          "common": [],
+          "locales": {}
+        }
       }
     },
     "standard": {
       "common": [
         "common/003_official_circles.sql",
         "common/004_official_circles_tiers.sql",
-        "common/005_official_agent_circle.sql",
-        "common/006_birdcoder_vip_and_ai_relay.sql"
+        "common/005_official_agent_circle.sql"
       ],
       "locales": {
-        "zh-CN": []
+        "zh-CN": [],
+        "en-US": []
+      },
+      "oems": {
+        "birdcoder": {
+          "common": [],
+          "locales": {
+            "zh-CN": [
+              "oems/birdcoder/locales/zh-CN/006_birdcoder_vip_and_ai_relay.sql"
+            ],
+            "en-US": [
+              "oems/birdcoder/locales/en-US/006_birdcoder_vip_and_ai_relay.sql"
+            ]
+          }
+        },
+        "aidaxuesheng": {
+          "common": [],
+          "locales": {}
+        }
       }
     }
   },
@@ -45,13 +79,28 @@
     "zh-CN": {
       "version": "1.0.0",
       "required": true,
-      "checksum": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "files": []
     },
     "en-US": {
       "version": "1.0.0",
       "required": false,
-      "checksum": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": []
+    }
+  },
+  "oems": {
+    "birdcoder": {
+      "version": "1.2.0",
+      "checksum": "sha256:1f424291a1d4d8ec4aaada6505d0ce04aa66c6a196b602c2adc8d40c983e81cc",
+      "files": [
+        "oems/birdcoder/locales/zh-CN/006_birdcoder_vip_and_ai_relay.sql",
+        "oems/birdcoder/locales/en-US/006_birdcoder_vip_and_ai_relay.sql"
+      ]
+    },
+    "aidaxuesheng": {
+      "version": "1.0.0",
+      "checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "files": []
     }
   }
