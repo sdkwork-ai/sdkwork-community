@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:624968fe850d151603d999e10a7285b5c60b7ec585af14660d84971ba9a1b078",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-community-sdk",
+  "sdkName": "sdkwork-community-sdk",
+  "title": "SDKWork Community Open API SDK",
+  "sdkOwner": "sdkwork-community",
+  "apiAuthority": "sdkwork-community-open-api",
+  "apiPrefix": "/community/v3/api",
+  "surface": "open-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "anonymous"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/community-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/community-sdk",
+      "transportPackageName": "sdkwork-community-sdk-generated-typescript",
+      "workspace": "sdkwork-community-sdk-typescript",
+      "generatedOutput": "sdkwork-community-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-community-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/community-sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "community.categories.public",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "categories.public.list",
+          "callPath": "community.categories.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/community/v3/api/categories",
+          "auth": "anonymous",
+          "summary": "Community categories.public.list"
+        }
+      ]
+    },
+    {
+      "name": "community.entries.public",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "entries.public.retrieve",
+          "callPath": "community.entries.public.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/community/v3/api/entries/{entryId}",
+          "auth": "anonymous",
+          "summary": "Community entries.public.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "community.entries.publicBySlug",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "entries.publicBySlug.retrieve",
+          "callPath": "community.entries.publicBySlug.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/community/v3/api/entries/by_slug/{slug}",
+          "auth": "anonymous",
+          "summary": "Community entries.publicBySlug.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "community.feed.public",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "feed.public.list",
+          "callPath": "community.feed.public.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/community/v3/api/feed",
+          "auth": "anonymous",
+          "summary": "Community feed.public.list (deprecated: use the standard feeds stream system)"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/community-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-community-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/sdkwork-community-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "node tools/community_sdk_generate.mjs --check",
+      "node sdks/sdkwork-community-sdk/bin/generate-sdk.mjs"
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

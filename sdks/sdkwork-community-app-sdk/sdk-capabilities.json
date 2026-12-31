@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:fcc98c90692dbbf886a1c91f6c0a87e335adc2f541c8fbe246f175e497f49b4f",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-community-app-sdk",
+  "sdkName": "sdkwork-community-app-sdk",
+  "title": "SDKWork Community App API SDK",
+  "sdkOwner": "sdkwork-community",
+  "apiAuthority": "sdkwork-community-app-api",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "anonymous",
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/community-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/community-app-sdk",
+      "transportPackageName": "sdkwork-community-app-sdk-generated-typescript",
+      "workspace": "sdkwork-community-app-sdk-typescript",
+      "generatedOutput": "sdkwork-community-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-community-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/community-app-sdk",
+      "status": "materialized",
+      "version": null
+    },
+    {
+      "language": "flutter",
+      "packageName": "sdkwork_community_app_sdk",
+      "transportPackageName": "sdkwork-community-app-sdk-generated-typescript",
+      "workspace": "sdkwork-community-app-sdk-flutter",
+      "generatedOutput": "sdkwork-community-app-sdk-flutter/generated/server-openapi",
+      "generatedReadme": "sdkwork-community-app-sdk-flutter/generated/server-openapi/README.md",
+      "install": "flutter pub add sdkwork_community_app_sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "community.categories",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "categories.list",
+          "callPath": "community.categories.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/categories",
+          "auth": "dual-token",
+          "summary": "Community categories.list"
+        },
+        {
+          "operationId": "categories.create",
+          "callPath": "community.categories.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories",
+          "auth": "dual-token",
+          "summary": "Community categories.create"
+        },
+        {
+          "operationId": "categories.retrieve",
+          "callPath": "community.categories.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Community categories.retrieve"
+        },
+        {
+          "operationId": "categories.update",
+          "callPath": "community.categories.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/community/categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Community categories.update"
+        },
+        {
+          "operationId": "categories.delete",
+          "callPath": "community.categories.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/community/categories/{categoryId}",
+          "auth": "dual-token",
+          "summary": "Community categories.delete"
+        },
+        {
+          "operationId": "categories.join",
+          "callPath": "community.categories.join",
+          "action": "join",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories/{categoryId}/join",
+          "auth": "dual-token",
+          "summary": "Community categories.join"
+        }
+      ]
+    },
+    {
+      "name": "community.comments",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "comments.list",
+          "callPath": "community.comments.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/entries/{entryId}/comments",
+          "auth": "dual-token",
+          "summary": "Community comments.list"
+        },
+        {
+          "operationId": "comments.create",
+          "callPath": "community.comments.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/entries/{entryId}/comments",
+          "auth": "dual-token",
+          "summary": "Community comments.create"
+        }
+      ]
+    },
+    {
+      "name": "community.entries",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "entries.retrieve",
+          "callPath": "community.entries.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/entries/{entryId}",
+          "auth": "dual-token",
+          "summary": "Community entries.retrieve"
+        },
+        {
+          "operationId": "entries.update",
+          "callPath": "community.entries.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/community/entries/{entryId}",
+          "auth": "dual-token",
+          "summary": "Community entries.update"
+        },
+        {
+          "operationId": "entries.delete",
+          "callPath": "community.entries.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/community/entries/{entryId}",
+          "auth": "dual-token",
+          "summary": "Community entries.delete"
+        },
+        {
+          "operationId": "entries.create",
+          "callPath": "community.entries.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/entries",
+          "auth": "dual-token",
+          "summary": "Community entries.create"
+        }
+      ]
+    },
+    {
+      "name": "community.entries.publicationReadiness",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "entries.publicationReadiness.retrieve",
+          "callPath": "community.entries.publicationReadiness.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/entries/{entryId}/publication_readiness",
+          "auth": "dual-token",
+          "summary": "Community entries.publicationReadiness.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "community.entries.recommendations",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "entries.recommendations.list",
+          "callPath": "community.entries.recommendations.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/entries/{entryId}/recommendations",
+          "auth": "dual-token",
+          "summary": "Community entries.recommendations.list"
+        }
+      ]
+    },
+    {
+      "name": "community.feed",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "feed.list",
+          "callPath": "community.feed.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/feed",
+          "auth": "anonymous",
+          "summary": "Community feed.list (deprecated: use the standard feeds stream system)"
+        }
+      ]
+    },
+    {
+      "name": "community.groups",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "groups.list",
+          "callPath": "community.groups.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/categories/{categoryId}/groups",
+          "auth": "dual-token",
+          "summary": "Community groups.list"
+        },
+        {
+          "operationId": "groups.create",
+          "callPath": "community.groups.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories/{categoryId}/groups",
+          "auth": "dual-token",
+          "summary": "Community groups.create"
+        },
+        {
+          "operationId": "groups.update",
+          "callPath": "community.groups.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/community/categories/{categoryId}/groups/{groupId}",
+          "auth": "dual-token",
+          "summary": "Community groups.update"
+        },
+        {
+          "operationId": "groups.delete",
+          "callPath": "community.groups.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/community/categories/{categoryId}/groups/{groupId}",
+          "auth": "dual-token",
+          "summary": "Community groups.remove"
+        }
+      ]
+    },
+    {
+      "name": "community.members",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "members.list",
+          "callPath": "community.members.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/categories/{categoryId}/members",
+          "auth": "dual-token",
+          "summary": "Community members.list"
+        },
+        {
+          "operationId": "members.retrieve",
+          "callPath": "community.members.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/categories/{categoryId}/members/current",
+          "auth": "dual-token",
+          "summary": "Community members.current"
+        },
+        {
+          "operationId": "members.update",
+          "callPath": "community.members.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/community/categories/{categoryId}/members/{memberId}",
+          "auth": "dual-token",
+          "summary": "Community members.update"
+        },
+        {
+          "operationId": "members.delete",
+          "callPath": "community.members.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/community/categories/{categoryId}/members/{memberId}",
+          "auth": "dual-token",
+          "summary": "Community members.remove"
+        },
+        {
+          "operationId": "members.activate",
+          "callPath": "community.members.activate",
+          "action": "activate",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories/{categoryId}/members/activate",
+          "auth": "dual-token",
+          "summary": "Community members.activate"
+        }
+      ]
+    },
+    {
+      "name": "community.reactions",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "reactions.create",
+          "callPath": "community.reactions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/entries/{entryId}/reactions",
+          "auth": "dual-token",
+          "summary": "Community reactions.set"
+        }
+      ]
+    },
+    {
+      "name": "community.tiers",
+      "tag": "community",
+      "operations": [
+        {
+          "operationId": "tiers.list",
+          "callPath": "community.tiers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/community/categories/{categoryId}/tiers",
+          "auth": "dual-token",
+          "summary": "Community tiers.list"
+        },
+        {
+          "operationId": "tiers.create",
+          "callPath": "community.tiers.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories/{categoryId}/tiers",
+          "auth": "dual-token",
+          "summary": "Community tiers.create"
+        },
+        {
+          "operationId": "tiers.update",
+          "callPath": "community.tiers.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/app/v3/api/community/categories/{categoryId}/tiers/{tierId}",
+          "auth": "dual-token",
+          "summary": "Community tiers.update"
+        },
+        {
+          "operationId": "tiers.delete",
+          "callPath": "community.tiers.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/app/v3/api/community/categories/{categoryId}/tiers/{tierId}",
+          "auth": "dual-token",
+          "summary": "Community tiers.delete"
+        },
+        {
+          "operationId": "tiers.publish",
+          "callPath": "community.tiers.publish",
+          "action": "publish",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories/{categoryId}/tiers/{tierId}/publish",
+          "auth": "dual-token",
+          "summary": "Community tiers.publish"
+        },
+        {
+          "operationId": "tiers.unpublish",
+          "callPath": "community.tiers.unpublish",
+          "action": "unpublish",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/community/categories/{categoryId}/tiers/{tierId}/unpublish",
+          "auth": "dual-token",
+          "summary": "Community tiers.unpublish"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/community-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-community-app-sdk-typescript/generated/server-openapi/README.md",
+      "sdkwork-community-app-sdk-flutter/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/sdkwork-community-app-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": [
+      "node tools/community_sdk_generate.mjs --check",
+      "node sdks/sdkwork-community-app-sdk/bin/generate-sdk.mjs"
+    ]
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
