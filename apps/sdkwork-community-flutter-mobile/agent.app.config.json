@@ -10,8 +10,8 @@
     "appType": "APP_FLUTTER",
     "versionSource": "pubspec.yaml",
     "identifiers": {
-      "packageName": "com.sdkwork.community.flutter",
-      "bundleId": "com.sdkwork.community.flutter"
+      "packageName": "com.sdkwork.community.mobile",
+      "bundleId": "com.sdkwork.community.mobile"
     }
   },
   "backend": {
